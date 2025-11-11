@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tea Gallery — 20 Teas (with benefits)</title>
+  <style>
+    :root{--gap:16px;--card-bg:#fff;--bg:#f7f7f9;--accent:#2b6cb0}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{background:var(--bg);color:#111;padding:18px}
+    header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+    h1{font-size:1.2rem;margin:0}
+    .search{flex:1;min-width:200px}
+    .search input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #ddd;font-size:1rem}
+
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--gap)}
+    @media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+    @media(min-width:1000px){.grid{grid-template-columns:repeat(4,1fr)}}
+
+    .card{background:var(--card-bg);border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(30,40,60,0.06);cursor:pointer;display:flex;flex-direction:column}
+    .card img{width:100%;height:160px;object-fit:cover;display:block;background:#eef2f7}
+    .card .meta{padding:12px}
+    .title{font-weight:600;margin:0 0 6px 0}
+    .subtitle{color:#666;font-size:0.9rem;margin:0}
+
+    /* overlay */
+    .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(rgba(10,10,12,0.45),rgba(10,10,12,0.45));z-index:60}
+    .overlay.show{display:flex}
+    .panel{max-width:820px;width:100%;background:white;border-radius:14px;overflow:auto;max-height:90vh;box-shadow:0 20px 50px rgba(2,6,23,0.5)}
+    .panel .hero{height:220px;background-size:cover;background-position:center;border-radius:14px 14px 0 0}
+    .panel .content{padding:18px}
+    .content h2{margin:0 0 6px}
+    .content p{margin:6px 0;color:#333}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+    .chip{background:#f1f5f9;padding:6px 10px;border-radius:999px;font-size:0.9rem}
+
+    footer{margin-top:18px;text-align:center;color:#555;font-size:0.9rem}
+
+    /* subtle hint: click outside to close */
+    .hint{font-size:0.85rem;color:#888;margin-top:8px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Tea Gallery — 20 Teas (click an image to view vitamins & traditional uses)</h1>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search teas... (ex: ginger, green) — Caută ceai..." aria-label="Search teas" />
+    </div>
+  </header>
+
+  <main>
+    <div id="grid" class="grid"></div>
+  </main>
+
+  <div id="overlay" class="overlay" tabindex="-1">
+    <div id="panel" class="panel" role="dialog" aria-modal="true">
+      <div id="hero" class="hero"></div>
+      <div class="content">
+        <h2 id="o-title"></h2>
+        <p id="o-sub" class="subtitle"></p>
+        <div>
+          <strong>Vitamins (Vitamines / Vitamine):</strong>
+          <div id="o-vitamins" class="chips"></div>
+        </div>
+        <div style="margin-top:10px">
+          <strong>Traditional uses & what it may help with (Utilizări tradiționale & ce poate ajuta):</strong>
+          <div id="o-uses" style="margin-top:6px"></div>
+        </div>
+        <div class="hint">Tap outside the card or press Esc to close. (Apasă în afara cardului sau Esc pentru a închide.)</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Click a tea photo to open its details. (Dă click pe poza unui ceai pentru detalii.)</footer>
+
+  <script>
+    // small SVG placeholder used as fallback if remote images don't load
+    const svgPlaceholder = encodeURIComponent(`
+      <svg xmlns='http://www.w3.org/2000/svg' width='800' height='500'>
+        <rect width='100%' height='100%' fill='%23f1f5f9'/>
+        <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-family='Arial, Helvetica, sans-serif' font-size='24' fill='%23888'>No image available</text>
+      </svg>
+    `);
+    const placeholderData = `data:image/svg+xml;utf8,${svgPlaceholder}`;
+
+    const teas = [
+      { id:'lavender', name_en:'Lavender Tea', name_ro:'Ceai de Lavandă', img:'https://images.unsplash.com/photo-1445510491599-c391e8046a68?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1170', vitamins:['Antioxidants (Antioxidanți)','Small amounts of Vitamin A (Cantități mici de Vitamina A)'], uses:['Traditionally used for relaxation, stress relief and sleep support. (Folosit tradițional pentru relaxare, reducerea stresului și susținerea somnului)'] },
+{ id:'aloe', name_en:'Aloe Vera Tea', name_ro:'Ceai de Aloe Vera', img:'https://images.unsplash.com/photo-1570295835271-04c05b4ed943?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1170', vitamins:['Vitamin C (Vitamina C)','Vitamins & minerals trace (Vitamine și minerale în cantități mici)'], uses:['Used for digestive soothing and skin-supporting properties. (Folosit pentru calmarea digestiei și susținerea sănătății pielii)'] },
+{ id:'basil', name_en:'Basil Tea', name_ro:'Ceai de Busuioc', img:'https://images.unsplash.com/photo-1662422325326-19089df23d98?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=735', vitamins:['Vitamin K (Vitamina K)','Vitamin A (Vitamina A)'], uses:['Traditionally used for digestive comfort and mild respiratory support. (Folosit pentru confort digestiv și susținere respiratorie ușoară)'] },
+{ id:'rose', name_en:'Rose Tea', name_ro:'Ceai de Trandafir', img:'https://images.unsplash.com/photo-1680431217569-dff801acc0bf?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1170', vitamins:['Vitamin C (Vitamina C)','Polyphenols (Polifenoli)'], uses:['Commonly used for antioxidant support, skin health and gentle calming. (Folosit pentru efect antioxidant, sănătatea pielii și calmare ușoară)'] },
+
+{ id:'sea-buckthorn', name_en:'Sea Buckthorn Tea', name_ro:'Ceai de Cătină', img:'https://images.unsplash.com/photo-1722844024325-9ce560b587c6?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=687', vitamins:['Very high in Vitamin C (Foarte bogat în Vitamina C)','Vitamin E (Vitamina E)'], uses:['Traditionally used for immune support, skin health and antioxidant benefits. (Folosit pentru susținerea imunității, sănătatea pielii și efect antioxidant)'] },
+
+      
+      { id:'echinacea', name_en:'Echinacea Tea', name_ro:'Ceaiul de Echinaceea', img:'https://images.unsplash.com/photo-1754732106889-a3f4118aa54f?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=735', vitamins:['Vitamin C (Vitamina C)','Antioxidant compounds (Compuși antioxidanți)'], uses:["Traditionally used to support immune health and short-term cold symptom relief. (Folosit tradițional pentru susținerea imunității și ameliorarea simptomelor de răceală pe termen scurt)"] },
+      { id:'patchouli', name_en:'Patchouli Tea', name_ro:'Ceaiul Patchouli', img:'https://images.unsplash.com/photo-1707336666897-fcbfef7bdf56?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1170', vitamins:['Trace minerals (Minerale în cantități mici)'], uses:["Used in some cultures for relaxation and mood support. (Folosit în unele culturi pentru relaxare și susținerea dispoziției)"] },
+      { id:'chamomile', name_en:'Chamomile Tea', name_ro:'Ceaiul de Mușețel', img:'https://images.unsplash.com/photo-1627283391728-701007067e7e?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=764', vitamins:['Vitamin A (Vitamina A)','Antioxidants (Antioxidanți)'], uses:["Traditionally used for mild sleep support and soothing digestion. (Folosit tradițional pentru susținerea somnului și calmarea digestiei)"] },
+      { id:'peppermint', name_en:'Peppermint Tea', name_ro:'Ceaiul de Mentă', img:'https://images.unsplash.com/photo-1695229901223-5780d7f16424?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1170', vitamins:['Vitamin A (Vitamina A)','Menthol compounds (Compuși mentolici)'], uses:["Commonly used for digestive comfort, bloating and nausea relief. (Folosit pentru confort digestiv, balonare și greață)"] },
+      { id:'elderflower', name_en:'Elderflower Tea', name_ro:'Ceaiul de soc', img:'https://images.unsplash.com/photo-1588184069951-e8a1c47be70f?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=687', vitamins:['Vitamin C (Vitamina C)','Flavonoids (Flavonoide)'], uses:["Used traditionally for mild respiratory support and seasonal discomfort. (Folosit pentru susținerea ușoară a căilor respiratorii)"] },
+      { id:'thyme', name_en:'Thyme Tea', name_ro:'Ceaiul de Cimbru', img:'https://images.unsplash.com/photo-1606072104299-cdaab62c0a07?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1170', vitamins:['Vitamin C (Vitamina C)','Antimicrobial compounds (Compuși cu proprietăți antimicrobiene)'], uses:["Traditionally used for coughs and mild respiratory issues. (Folosit tradițional pentru tuse și probleme respiratorii ușoare)"] },
+      { id:'dandelion', name_en:'Dandelion Tea', name_ro:'Ceaiul de Păpădie', img:'https://images.unsplash.com/photo-1599811720507-3754ff02cd0b?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1176', vitamins:['Vitamin A (Vitamina A)','Vitamin K (Vitamina K)'], uses:["Used traditionally to support liver and digestive function. (Folosit pentru susținerea ficatului și digestiei)"] },
+      { id:'stjohns', name_en:'St. John\'s Wort Tea', name_ro:'Ceaiul sunătoare', img:'https://images.unsplash.com/photo-1750655784644-33290aedeafd?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1170', vitamins:['Hypericin-related compounds (Compuși pe bază de hipericină)'], uses:["Traditionally used for mild mood support. (Folosit pentru susținerea dispoziției ușoare)","Note: interacts with many medications — consult a professional. (Interacționează cu multe medicamente — consultați un specialist)"] },
+      { id:'kava', name_en:'Kava Tea', name_ro:'Ceaiul de Kava', img:'https://images.unsplash.com/photo-1666196389175-630e3b80ad91?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=657', vitamins:['Minerals and kavalactones (Minerale și kavalactone)'], uses:["Traditionally used for relaxation and anxiety relief in Pacific cultures. (Folosit pentru relaxare și reducerea anxietății în culturi din Pacific)","Note: may affect the liver in some people — use cautiously."] },
+      { id:'ginger', name_en:'Ginger Root Tea', name_ro:'Ceaiul de Rădăcină de Ghimbir', img:'https://images.unsplash.com/photo-1635843104103-ddd88e1c5141?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1170', vitamins:['Vitamin B6 (Vitamina B6)','Gingerols (Gingeroli)'], uses:["Widely used for nausea relief, digestion and mild anti-inflammatory support. (Folosit pentru greață, digestie și susținere antiinflamatorie ușoară)"] },
+      { id:'rosehip', name_en:'Rosehip Tea', name_ro:'Ceaiul de Măceșe', img:'https://images.unsplash.com/photo-1645636224719-dd7be8c92404?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1171', vitamins:['High in Vitamin C (Bogate în Vitamina C)'], uses:["Used for immune support and antioxidant benefits. (Folosit pentru susținerea imunității și efect antioxidant)"] },
+      { id:'turmeric', name_en:'Turmeric Tea', name_ro:'Ceaiul de Curcumă', img:'https://images.unsplash.com/photo-1606951444141-e5533feb55be?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=735', vitamins:['Curcumin (Curcumină) [active compound]','Small amounts of Vitamin C'], uses:["Traditionally used for joint comfort and anti-inflammatory support. (Folosit pentru confort articular și susținere antiinflamatorie)"] },
+      { id:'green', name_en:'Green Tea', name_ro:'CEAI VERDE', img:'https://images.unsplash.com/photo-1627435601361-ec25f5b1d0e5?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1170', vitamins:['Vitamin C (Vitamina C)','Antioxidant catechins (Catechine)'], uses:["Commonly enjoyed for antioxidant support and mild mental alertness. (Bogat în antioxidanți și susține vigilența mentală ușoară)"] },
+      { id:'linden', name_en:'Linden Tea', name_ro:'CEAI DE TEI', img:'https://images.unsplash.com/photo-1627738664184-645a4f4eaef9?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1170', vitamins:['Flavonoids (Flavonoide)'], uses:["Traditionally used for calming, mild anxiety and bedtime relaxation. (Folosit pentru calmare și relaxare înainte de culcare)"] },
+      { id:'calendula', name_en:'Calendula Tea', name_ro:'CEAI DE GALBENELE', img:'https://images.unsplash.com/photo-1656699331057-84a49e83d7ac?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1170', vitamins:['Carotenoids (Carotenoide)','Antioxidants (Antioxidanți)'], uses:["Used externally and internally in folk medicine for skin and mild anti-inflammatory uses. (Folosit pentru piele și efect antiinflamator ușor)"] },
+      { id:'ginkgo', name_en:'Ginkgo Biloba Tea', name_ro:'GINKOBILOBA', img:'https://images.unsplash.com/photo-1666161923354-8c3d8b2d0324?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1332', vitamins:['Flavonoids & terpenoids (Flavonoide și terpenoide)'], uses:["Traditionally used to support circulation and cognitive alertness. (Susține circulația și vigilența cognitivă)","Note: interacts with blood thinners; consult a professional."] },
+      { id:'nettle', name_en:'Nettle Tea', name_ro:'URZICA', img:'https://images.unsplash.com/photo-1526127410-01ef03017f7b?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1074', vitamins:['Vitamin A, C, K (Vitamina A, C, K)','Minerals (Minerale)'], uses:["Used for seasonal support and as a mineral-rich tonic. (Folosit pentru susținere sezonieră și tonic mineral)"] },
+      { id:'ginseng', name_en:'Ginseng Tea', name_ro:'GINSENG', img:'https://images.unsplash.com/photo-1695798790639-c3c4294373ab?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1074', vitamins:['Ginsenosides (Ginsenozide)'], uses:["Traditionally used for energy, stamina and mild cognitive support. (Folosit pentru energie și susținere cognitivă ușoară)"] },
+      { id:'jasmine', name_en:'Jasmine Tea (Asian)', name_ro:'Ceai de iasomie (asiatic)', img:'https://images.unsplash.com/photo-1623171404570-1d196759fe20?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=689', vitamins:['Antioxidants (Antioxidanți)','Small amounts of Vitamin C'], uses:["Often used for relaxation and calming aroma; may support digestion. (Folosit pentru relaxare și calmare; poate susține digestia)"] }
+    ];
+
+    const grid = document.getElementById('grid');
+    const search = document.getElementById('search');
+    const overlay = document.getElementById('overlay');
+    const panel = document.getElementById('panel');
+    const hero = document.getElementById('hero');
+    const oTitle = document.getElementById('o-title');
+    const oSub = document.getElementById('o-sub');
+    const oVits = document.getElementById('o-vitamins');
+    const oUses = document.getElementById('o-uses');
+
+    function createImg(src, alt){
+      const img = document.createElement('img');
+      img.loading = 'lazy';
+      img.alt = alt;
+      img.src = src;
+      // on error, replace with local placeholder data-uri
+      img.onerror = function(){
+        this.onerror = null;
+        this.src = placeholderData;
+      };
+      return img;
+    }
+
+    function renderGrid(list){
+      grid.innerHTML = '';
+      list.forEach(t=>{
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.dataset.id = t.id;
+
+        const img = createImg(t.img, `${t.name_en} — ${t.name_ro}`);
+        const meta = document.createElement('div'); meta.className='meta';
+        meta.innerHTML = `<h3 class="title">${t.name_en} <span style="font-weight:400;font-size:0.95rem">(${t.name_ro})</span></h3><p class="subtitle">Click image for vitamins & traditional uses. (Apasă poza pentru vitamine & utilizări)</p>`;
+
+        card.appendChild(img);
+        card.appendChild(meta);
+
+        img.addEventListener('click', (e)=>{ e.stopPropagation(); openOverlay(t); });
+        card.addEventListener('click', ()=>openOverlay(t));
+        grid.appendChild(card);
+      });
+    }
+
+    function openOverlay(t){
+      hero.style.backgroundImage = `url(${t.img})`;
+      oTitle.textContent = `${t.name_en} (${t.name_ro})`;
+      oSub.textContent = '';
+      oVits.innerHTML = '';
+      oUses.innerHTML = '';
+      if(t.vitamins && t.vitamins.length){
+        t.vitamins.forEach(v=>{ const el = document.createElement('div'); el.className='chip'; el.textContent = v; oVits.appendChild(el); });
+      }
+      if(t.uses && t.uses.length){
+        t.uses.forEach(u=>{ const p = document.createElement('p'); p.textContent = u; oUses.appendChild(p); });
+      }
+      overlay.classList.add('show');
+      overlay.focus();
+    }
+
+    function closeOverlay(){
+      overlay.classList.remove('show');
+      hero.style.backgroundImage = '';
+      oTitle.textContent = '';
+      oVits.innerHTML = '';
+      oUses.innerHTML = '';
+    }
+
+    overlay.addEventListener('click', (e)=>{ if(e.target === overlay) closeOverlay(); });
+    document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeOverlay(); });
+
+    search.addEventListener('input', ()=>{
+      const q = search.value.trim().toLowerCase();
+      if(!q){ renderGrid(teas); return; }
+      const filtered = teas.filter(t=>{
+        return (t.name_en + ' ' + t.name_ro).toLowerCase().includes(q) || (t.vitamins||[]).join(' ').toLowerCase().includes(q) || (t.uses||[]).join(' ').toLowerCase().includes(q);
+      });
+      renderGrid(filtered);
+    });
+
+    // initial render
+    renderGrid(teas);
+
+    // Helpful note for offline / local use: you can replace the remote URLs in 'teas[].img' with local paths (e.g. './images/ginger.jpg') and host the HTML + images together.
+  </script>
+</body>
+</html>
